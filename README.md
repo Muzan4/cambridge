@@ -40,9 +40,17 @@ pip install -r requirements.txt
 
 ### Controls
 
-- Phone UI: switch front/back camera, select resolution (`480p`, `720p`, `1080p`), and adjust JPEG quality.
-- Laptop preview window (`CamBridge Preview`):
+- **Phone UI:**
+  - Switch front/back camera (`Flip`)
+  - Select resolution (`480p`, `720p`, `1080p`) and adjust JPEG quality
+  - Toggle phone flashlight (`Flash`, shown when supported by the back camera)
+  - Keep phone screen awake during calls (`Awake`)
+  - Live telemetry pill showing resolution, FPS, bitrate (Mbps), and dropped frames
+- **Laptop preview window (`CamBridge Preview`):**
   - `m` — toggle horizontal mirror/flip
+  - `f` — toggle `Fit` (letterbox) vs `Fill` (center-crop to remove black bars)
+  - `z` — cycle digital zoom (`1.0x`, `1.25x`, `1.5x`)
+  - `+` / `-` — adjust brightness (`0` to reset zoom and brightness)
   - `q` — quit cleanly
 
 ## Project Structure

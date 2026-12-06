@@ -6,32 +6,41 @@
   <title>CamBridge — Phone Webcam</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #273449;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --success: #10b981;
       --danger: #ef4444;
-      --success: #22c55e;
       --warn: #f59e0b;
-      --border: #334155;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 60%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
       flex-direction: column;
-      padding: 12px;
       gap: 12px;
     }
 
@@ -39,45 +48,91 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 2px;
+      padding: 2px 4px;
     }
 
-    header h1 {
-      font-size: 1.15rem;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, #60a5fa, #3b82f6);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.55);
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
+    .brand span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
     .badge {
-      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
     }
 
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
     .badge.connected {
       color: var(--success);
-      border-color: rgba(34, 197, 94, 0.4);
-      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .badge.connected .dot {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 1.6s infinite;
     }
 
     .badge.error {
       color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: rgba(239, 68, 68, 0.35);
       background: rgba(239, 68, 68, 0.12);
     }
 
-    .preview-box {
+    .badge.error .dot {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .stage {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #020617;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -87,87 +142,159 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      transition: transform 0.2s ease;
     }
 
-    .telemetry {
+    video.mirrored {
+      transform: scaleX(-1);
+    }
+
+    .stage-empty {
       position: absolute;
-      bottom: 8px;
-      left: 8px;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(4px);
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    .stage-empty strong {
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .pill {
+      position: absolute;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
 
+    .telemetry {
+      bottom: 10px;
+      left: 10px;
+    }
+
+    .orient-tip {
+      top: 10px;
+      left: 10px;
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+      display: none;
+    }
+
+    .torch-btn {
+      top: 10px;
+      right: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      display: none;
+      width: auto;
+      padding: 5px 10px;
+    }
+
+    .torch-btn.active {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+
     .panel {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .row {
-      display: flex;
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 110px 1fr;
       gap: 10px;
-      align-items: center;
     }
 
     .field {
-      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
+    }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     label {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .val-tag {
+      font-size: 0.78rem;
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     input[type="text"],
     select {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
     }
 
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
+      height: 6px;
     }
 
-    .btn-row {
+    .actions {
       display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      margin-top: 2px;
     }
 
     button {
-      padding: 13px 16px;
-      border: none;
+      padding: 12px 14px;
+      border: 1px solid transparent;
       border-radius: 10px;
-      font-size: 0.98rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
       background: var(--accent);
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
     }
 
     button:active {
-      transform: scale(0.99);
+      transform: scale(0.98);
     }
 
     button.stop {
@@ -175,110 +302,168 @@
     }
 
     button.secondary {
-      background: #334155;
+      background: var(--surface-2);
+      border-color: var(--border);
       color: var(--text);
     }
 
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    button.secondary.active {
+      border-color: var(--accent);
+      color: #93c5fd;
     }
 
-    .hint {
-      font-size: 0.78rem;
+    .footer-note {
+      font-size: 0.75rem;
       color: var(--muted);
       text-align: center;
-      line-height: 1.4;
+      line-height: 1.45;
+      padding: 0 6px;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>CamBridge</h1>
-    <span id="statusBadge" class="badge">Disconnected</span>
-  </header>
-
-  <div class="preview-box">
-    <video id="video" autoplay playsinline muted></video>
-    <div id="telemetry" class="telemetry">Idle</div>
-  </div>
-
-  <div class="panel">
-    <div class="row">
-      <div class="field">
-        <label for="pinInput">Session PIN</label>
-        <input id="pinInput" type="text" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" />
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <h1>CamBridge</h1>
+          <span>Offline LAN Webcam</span>
+        </div>
       </div>
-      <div class="field">
-        <label for="resSelect">Resolution (30 FPS)</label>
-        <select id="resSelect">
-          <option value="1280x720" selected>720p (1280×720)</option>
-          <option value="1920x1080">1080p (1920×1080)</option>
-          <option value="854x480">480p (854×480)</option>
-        </select>
+      <span id="statusBadge" class="badge">
+        <span class="dot"></span>
+        <span id="statusText">Disconnected</span>
+      </span>
+    </header>
+
+    <section class="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="stageEmpty" class="stage-empty">
+        <strong>Camera Idle</strong>
+        <span>Tap Start Camera below to stream</span>
       </div>
-    </div>
+      <div id="orientTip" class="pill orient-tip">Rotate to landscape for 16:9 HD</div>
+      <button id="torchBtn" class="pill torch-btn" type="button">Flash: Off</button>
+      <div id="telemetry" class="pill telemetry">Idle</div>
+    </section>
 
-    <div class="field">
-      <label for="qualityRange">JPEG Quality: <span id="qualityVal">0.85</span></label>
-      <input id="qualityRange" type="range" min="0.40" max="0.95" step="0.05" value="0.85" />
-    </div>
+    <section class="panel">
+      <div class="grid-2">
+        <div class="field">
+          <label for="pinInput">PIN</label>
+          <input id="pinInput" type="text" inputmode="numeric" maxlength="4" placeholder="0000" />
+        </div>
+        <div class="field">
+          <label for="resSelect">Resolution (30 FPS)</label>
+          <select id="resSelect">
+            <option value="1280x720" selected>720p HD (1280×720)</option>
+            <option value="1920x1080">1080p FHD (1920×1080)</option>
+            <option value="854x480">480p SD (854×480)</option>
+          </select>
+        </div>
+      </div>
 
-    <div class="btn-row">
-      <button id="toggleBtn">Start Camera</button>
-      <button id="flipBtn" class="secondary" type="button">Flip</button>
-    </div>
-  </div>
+      <div class="field">
+        <div class="field-head">
+          <label for="qualityRange">JPEG Quality</label>
+          <span id="qualityVal" class="val-tag">0.85</span>
+        </div>
+        <input id="qualityRange" type="range" min="0.40" max="0.95" step="0.05" value="0.85" />
+      </div>
 
-  <p class="hint">
-    100% offline local Wi-Fi stream. Keep this tab open and screen awake while in a call.
-  </p>
+      <div class="actions">
+        <button id="toggleBtn" type="button">Start Camera</button>
+        <button id="flipBtn" class="secondary" type="button">Flip</button>
+        <button id="wakeBtn" class="secondary" type="button" title="Keep screen awake">Awake</button>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      End-to-end local Wi-Fi stream. Zero cloud servers, zero internet required.
+    </p>
+  </main>
 
   <script>
     const video = document.getElementById("video");
+    const stageEmpty = document.getElementById("stageEmpty");
     const statusBadge = document.getElementById("statusBadge");
+    const statusText = document.getElementById("statusText");
     const telemetry = document.getElementById("telemetry");
+    const orientTip = document.getElementById("orientTip");
+    const torchBtn = document.getElementById("torchBtn");
     const pinInput = document.getElementById("pinInput");
     const resSelect = document.getElementById("resSelect");
     const qualityRange = document.getElementById("qualityRange");
     const qualityVal = document.getElementById("qualityVal");
     const toggleBtn = document.getElementById("toggleBtn");
     const flipBtn = document.getElementById("flipBtn");
+    const wakeBtn = document.getElementById("wakeBtn");
 
-    // Offscreen canvas for JPEG encoding
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
 
-    // Pre-fill PIN from QR code URL (?pin=1234)
     const params = new URLSearchParams(window.location.search);
     if (params.has("pin")) {
       pinInput.value = params.get("pin");
     }
 
-    let facingMode = "environment"; // "environment" (back) or "user" (front)
+    let facingMode = "environment";
     let stream = null;
     let ws = null;
     let running = false;
     let isEncoding = false;
     let rafId = null;
+    let torchOn = false;
+    let wakeLock = null;
 
-    // FPS tracking
     let framesSent = 0;
+    let framesDropped = 0;
+    let bytesSent = 0;
     let lastFpsTick = performance.now();
     let lastSendTime = 0;
-    let currentFps = 0;
 
     const TARGET_FPS = 30;
     const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
-    const MAX_BUFFERED_BYTES = 128 * 1024; // Drop frames if WS buffer > 128 KB
+    const MAX_BUFFERED_BYTES = 128 * 1024;
 
     qualityRange.addEventListener("input", () => {
       qualityVal.textContent = Number(qualityRange.value).toFixed(2);
     });
 
     function setStatus(text, kind = "") {
-      statusBadge.textContent = text;
+      statusText.textContent = text;
       statusBadge.className = "badge" + (kind ? ` ${kind}` : "");
+    }
+
+    function updateTorchAvailability() {
+      torchOn = false;
+      torchBtn.classList.remove("active");
+      torchBtn.textContent = "Flash: Off";
+
+      const track = stream?.getVideoTracks()[0];
+      const caps = track?.getCapabilities ? track.getCapabilities() : {};
+      torchBtn.style.display = caps.torch ? "block" : "none";
+    }
+
+    async function setWakeLock(enable) {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        if (enable && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeBtn.classList.add("active");
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            wakeBtn.classList.remove("active");
+          });
+        } else if (!enable && wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          wakeBtn.classList.remove("active");
+        }
+      } catch {
+        wakeBtn.classList.remove("active");
+      }
     }
 
     async function startCameraStream() {
@@ -299,7 +484,10 @@
       });
 
       video.srcObject = stream;
+      video.classList.toggle("mirrored", facingMode === "user");
+      stageEmpty.style.display = "none";
       await video.play();
+      updateTorchAvailability();
     }
 
     function connectWebSocket(pin) {
@@ -334,6 +522,8 @@
       lastFpsTick = performance.now();
       lastSendTime = 0;
       framesSent = 0;
+      framesDropped = 0;
+      bytesSent = 0;
 
       const tick = (now) => {
         if (!running) return;
@@ -343,8 +533,8 @@
         if (video.readyState < 2 || video.videoWidth === 0) return;
         if (now - lastSendTime < FRAME_INTERVAL_MS * 0.9) return;
 
-        // Backpressure: skip frame if previous encode is still running or socket is backed up
         if (isEncoding || ws.bufferedAmount > MAX_BUFFERED_BYTES) {
+          framesDropped++;
           return;
         }
 
@@ -352,6 +542,8 @@
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
         }
+
+        orientTip.style.display = canvas.height > canvas.width ? "block" : "none";
 
         isEncoding = true;
         lastSendTime = now;
@@ -362,17 +554,26 @@
           (blob) => {
             isEncoding = false;
             if (!blob || !running || !ws || ws.readyState !== WebSocket.OPEN) return;
-            if (ws.bufferedAmount > MAX_BUFFERED_BYTES) return;
+            if (ws.bufferedAmount > MAX_BUFFERED_BYTES) {
+              framesDropped++;
+              return;
+            }
 
             ws.send(blob);
             framesSent++;
+            bytesSent += blob.size;
 
             const t = performance.now();
             if (t - lastFpsTick >= 1000) {
-              currentFps = Math.round((framesSent * 1000) / (t - lastFpsTick));
+              const elapsedSec = (t - lastFpsTick) / 1000;
+              const fps = Math.round(framesSent / elapsedSec);
+              const mbps = ((bytesSent * 8) / (elapsedSec * 1_000_000)).toFixed(1);
+              const dropTxt = framesDropped > 0 ? ` · ${framesDropped} drop` : "";
+              telemetry.textContent = `${canvas.width}×${canvas.height} · ${fps} FPS · ${mbps} Mbps${dropTxt}`;
               framesSent = 0;
+              framesDropped = 0;
+              bytesSent = 0;
               lastFpsTick = t;
-              telemetry.textContent = `${canvas.width}×${canvas.height} @ ${currentFps} FPS`;
             }
           },
           "image/jpeg",
@@ -394,6 +595,7 @@
     function stopAll() {
       running = false;
       stopFrameLoop();
+      setWakeLock(false);
 
       if (ws) {
         ws.close();
@@ -405,10 +607,13 @@
       }
 
       video.srcObject = null;
+      stageEmpty.style.display = "flex";
+      orientTip.style.display = "none";
+      torchBtn.style.display = "none";
       toggleBtn.textContent = "Start Camera";
       toggleBtn.classList.remove("stop");
       telemetry.textContent = "Idle";
-      if (statusBadge.textContent === "Streaming") {
+      if (statusText.textContent === "Streaming") {
         setStatus("Disconnected");
       }
     }
@@ -429,6 +634,7 @@
       try {
         setStatus("Starting...");
         await startCameraStream();
+        await setWakeLock(true);
         running = true;
         toggleBtn.textContent = "Stop Camera";
         toggleBtn.classList.add("stop");
@@ -449,6 +655,23 @@
           console.error("Failed to flip camera:", err);
         }
       }
+    });
+
+    torchBtn.addEventListener("click", async () => {
+      const track = stream?.getVideoTracks()[0];
+      if (!track) return;
+      torchOn = !torchOn;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        torchBtn.textContent = torchOn ? "Flash: On" : "Flash: Off";
+        torchBtn.classList.toggle("active", torchOn);
+      } catch {
+        torchOn = false;
+      }
+    });
+
+    wakeBtn.addEventListener("click", () => {
+      setWakeLock(!wakeLock);
     });
 
     resSelect.addEventListener("change", async () => {

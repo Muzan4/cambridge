@@ -1,11 +1,3 @@
-"""
-cert_gen.py — Automatic self-signed TLS certificate generator for CamBridge.
-
-Modern mobile browsers (iOS Safari, Android Chrome) block navigator.mediaDevices.getUserMedia()
-on non-localhost HTTP origins. Generating a local self-signed certificate unlocks HTTPS over LAN
-with zero internet access or external CA required.
-"""
-
 from datetime import datetime, timedelta, timezone
 import ipaddress
 from pathlib import Path
