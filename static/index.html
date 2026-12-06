@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CamBridge — Phone Webcam</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.connected {
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .badge.error {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .telemetry {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    button {
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    button.stop {
+      background: var(--danger);
+    }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CamBridge</h1>
+    <span id="statusBadge" class="badge">Disconnected</span>
+  </header>
+
+  <div class="preview-box">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="telemetry" class="telemetry">Idle</div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field">
+        <label for="pinInput">Session PIN</label>
+        <input id="pinInput" type="text" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" />
+      </div>
+      <div class="field">
+        <label for="resSelect">Resolution (30 FPS)</label>
+        <select id="resSelect">
+          <option value="1280x720" selected>720p (1280×720)</option>
+          <option value="1920x1080">1080p (1920×1080)</option>
+          <option value="854x480">480p (854×480)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="qualityRange">JPEG Quality: <span id="qualityVal">0.85</span></label>
+      <input id="qualityRange" type="range" min="0.40" max="0.95" step="0.05" value="0.85" />
+    </div>
+
+    <div class="btn-row">
+      <button id="toggleBtn">Start Camera</button>
+      <button id="flipBtn" class="secondary" type="button">Flip</button>
+    </div>
+  </div>
+
+  <p class="hint">
+    100% offline local Wi-Fi stream. Keep this tab open and screen awake while in a call.
+  </p>
+
+  <script>
+    const video = document.getElementById("video");
+    const statusBadge = document.getElementById("statusBadge");
+    const telemetry = document.getElementById("telemetry");
+    const pinInput = document.getElementById("pinInput");
+    const resSelect = document.getElementById("resSelect");
+    const qualityRange = document.getElementById("qualityRange");
+    const qualityVal = document.getElementById("qualityVal");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const flipBtn = document.getElementById("flipBtn");
+
+    // Offscreen canvas for JPEG encoding
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    // Pre-fill PIN from QR code URL (?pin=1234)
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("pin")) {
+      pinInput.value = params.get("pin");
+    }
+
+    let facingMode = "environment"; // "environment" (back) or "user" (front)
+    let stream = null;
+    let ws = null;
+    let running = false;
+    let isEncoding = false;
+    let rafId = null;
+
+    // FPS tracking
+    let framesSent = 0;
+    let lastFpsTick = performance.now();
+    let lastSendTime = 0;
+    let currentFps = 0;
+
+    const TARGET_FPS = 30;
+    const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
+    const MAX_BUFFERED_BYTES = 128 * 1024; // Drop frames if WS buffer > 128 KB
+
+    qualityRange.addEventListener("input", () => {
+      qualityVal.textContent = Number(qualityRange.value).toFixed(2);
+    });
+
+    function setStatus(text, kind = "") {
+      statusBadge.textContent = text;
+      statusBadge.className = "badge" + (kind ? ` ${kind}` : "");
+    }
+
+    async function startCameraStream() {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+      }
+
+      const [width, height] = resSelect.value.split("x").map(Number);
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { ideal: width },
+          height: { ideal: height },
+          frameRate: { ideal: TARGET_FPS, max: TARGET_FPS },
+        },
+      });
+
+      video.srcObject = stream;
+      await video.play();
+    }
+
+    function connectWebSocket(pin) {
+      const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${wsProto}//${window.location.host}/ws?pin=${encodeURIComponent(pin)}`;
+
+      ws = new WebSocket(wsUrl);
+      ws.binaryType = "arraybuffer";
+
+      ws.onopen = () => {
+        setStatus("Streaming", "connected");
+        startFrameLoop();
+      };
+
+      ws.onclose = (event) => {
+        if (event.code === 1008) {
+          setStatus("Invalid PIN", "error");
+          stopAll();
+        } else if (running) {
+          setStatus("Disconnected", "error");
+          stopAll();
+        }
+      };
+
+      ws.onerror = () => {
+        setStatus("Connection Error", "error");
+      };
+    }
+
+    function startFrameLoop() {
+      stopFrameLoop();
+      lastFpsTick = performance.now();
+      lastSendTime = 0;
+      framesSent = 0;
+
+      const tick = (now) => {
+        if (!running) return;
+        rafId = requestAnimationFrame(tick);
+
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        if (video.readyState < 2 || video.videoWidth === 0) return;
+        if (now - lastSendTime < FRAME_INTERVAL_MS * 0.9) return;
+
+        // Backpressure: skip frame if previous encode is still running or socket is backed up
+        if (isEncoding || ws.bufferedAmount > MAX_BUFFERED_BYTES) {
+          return;
+        }
+
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+
+        isEncoding = true;
+        lastSendTime = now;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const quality = parseFloat(qualityRange.value);
+        canvas.toBlob(
+          (blob) => {
+            isEncoding = false;
+            if (!blob || !running || !ws || ws.readyState !== WebSocket.OPEN) return;
+            if (ws.bufferedAmount > MAX_BUFFERED_BYTES) return;
+
+            ws.send(blob);
+            framesSent++;
+
+            const t = performance.now();
+            if (t - lastFpsTick >= 1000) {
+              currentFps = Math.round((framesSent * 1000) / (t - lastFpsTick));
+              framesSent = 0;
+              lastFpsTick = t;
+              telemetry.textContent = `${canvas.width}×${canvas.height} @ ${currentFps} FPS`;
+            }
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopFrameLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      isEncoding = false;
+    }
+
+    function stopAll() {
+      running = false;
+      stopFrameLoop();
+
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      toggleBtn.textContent = "Start Camera";
+      toggleBtn.classList.remove("stop");
+      telemetry.textContent = "Idle";
+      if (statusBadge.textContent === "Streaming") {
+        setStatus("Disconnected");
+      }
+    }
+
+    toggleBtn.addEventListener("click", async () => {
+      if (running) {
+        stopAll();
+        setStatus("Disconnected");
+        return;
+      }
+
+      const pin = pinInput.value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        setStatus("Enter 4-digit PIN", "error");
+        return;
+      }
+
+      try {
+        setStatus("Starting...");
+        await startCameraStream();
+        running = true;
+        toggleBtn.textContent = "Stop Camera";
+        toggleBtn.classList.add("stop");
+        connectWebSocket(pin);
+      } catch (err) {
+        console.error(err);
+        setStatus("Camera Blocked/Error", "error");
+        stopAll();
+      }
+    });
+
+    flipBtn.addEventListener("click", async () => {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      if (running) {
+        try {
+          await startCameraStream();
+        } catch (err) {
+          console.error("Failed to flip camera:", err);
+        }
+      }
+    });
+
+    resSelect.addEventListener("change", async () => {
+      if (running) {
+        try {
+          await startCameraStream();
+        } catch (err) {
+          console.error("Failed to change resolution:", err);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
